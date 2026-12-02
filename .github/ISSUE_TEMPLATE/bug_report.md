@@ -1,26 +1,25 @@
 ---
 name: Bug report
-about: Create a report to help us improve
-title: ''
+about: Report a reproducible defect
+title: ""
 labels: bug
-assignees: ''
+assignees: ""
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+**What happened?**
+Describe the observed behavior and why it appears incorrect.
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Go to '...'
-2. Click on '....'
-3. See error
+**Steps to reproduce**
+Provide the smallest set of steps or input needed to reproduce the issue.
 
 **Expected behavior**
-A clear and concise description of what you expected to happen.
+Describe what should happen instead.
 
 **Environment**
-- OS: [e.g. macOS 26.4.1, Windows 11, Ubuntu 24.04.4]
-- Version: [e.g. 1.0.0]
+
+- Operating system:
+- Project version or commit:
+- Relevant toolchain versions:
 
 **Additional context**
-Add any other context or screenshots here.
+Add relevant logs or screenshots. Remove credentials and personal data before posting.

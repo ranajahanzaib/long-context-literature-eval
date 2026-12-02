@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as described below."
+type: software
+title: "Long Context — Literature Intelligence Observatory"
+authors:
+  - family-names: Rana
+    given-names: Jahanzaib
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/ranajahanzaib/long-context-literature-eval"

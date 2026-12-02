@@ -1,55 +1,120 @@
-# Project Title
+# Long Context — Literature Intelligence Observatory
 
-[![GitHub license](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE) [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen.svg)](./CONTRIBUTING.md)
+An open research platform for measuring how language models retrieve, connect, and support claims with evidence distributed across long literary works.
 
-One-line description of what this project does and who it's for.
+> **Current status:** the repository contains initial Rust, Python, Go, and Next.js foundations. No reviewed benchmark questions, model runs, or measured results are included. The checklist in [PLAN.md](./PLAN.md) records verified progress.
 
-## Features
+![Long Context — Literature Intelligence Observatory overview](./docs/screenshots/overview.png)
 
-- Feature one
-- Feature two
-- Feature three
+## Research aim
 
-## Getting Started
+Conventional needle retrieval can test whether a model can locate an isolated fact. This project is designed to test longer narrative capabilities: identity and alias tracking, connections across chapters, event order, evidence synthesis, contradiction detection, and calibrated abstention. Primary benchmark questions will be grounded in source passages and include resolvable offsets so that answers can be independently checked.
 
-### Prerequisites
+PG-19 supplies source books and metadata, not this project's question annotations. Any future annotations are separate original work and will be released with their construction protocol and review status. A target question count is not evidence that questions have been authored or reviewed.
 
-List anything the user needs to have installed before they can use this project.
+## Dataset and provenance
 
-### Installation
+PG-19 partitions contain 28,602 training, 50 validation, and 100 test books. The test books are reserved for a frozen evaluation suite; they must not be used to tune prompts, retrieval, thresholds, or judges. The upstream release says the corpus is extracted from Project Gutenberg and that its preprocessing removes license boilerplate and substitutes a defined list of offensive terms. Source data are not bundled here.
 
-```bash
-# Clone the repository
-git clone https://github.com/username/repo-name.git
-cd repo-name
+The PG-19 repository describes its dataset release as Apache-2.0. That does not settle the rights status of every underlying work across jurisdictions. Verify the individual Gutenberg record and applicable local terms before redistribution. Preserve upstream source text as immutable input and record its checksum and provenance.
 
-# Install dependencies
-# add your install command here
+Sources: [PG-19 repository](https://github.com/google-deepmind/pg19), [TensorFlow Datasets PG-19 catalog](https://www.tensorflow.org/datasets/catalog/pg19), and [PG-19 paper](https://arxiv.org/abs/1911.05507).
+
+## Architecture direction
+
+```mermaid
+flowchart LR
+  A[Official PG-19 source] --> B[Immutable source + provenance]
+  B --> C[Rust parallel segmentation + byte offsets]
+  C --> D[Parquet analytical corpus]
+  C --> E[Evidence grounded question candidates]
+  E --> F[Human review + frozen releases]
+  D --> G[Lexical / dense retrieval]
+  F --> H[Model adapters + context assembly]
+  G --> H
+  H --> I[Scoring + failure records]
+  I --> J[Statistics + reproducible exports]
+  J --> K[Research interface]
 ```
 
-### Usage
+## Current implementation
+
+- `crates/literature-core`: deterministic UTF-8 paragraph and sentence segmentation with stable IDs, SHA-256 checksums, original byte offsets, token offsets, relative positions, and a Rayon-backed paragraph pass.
+- `litproc`: local CLI that converts an input text file into a JSON record. It does not alter or overwrite the input.
+- `litproc download`: selectively downloads official PG-19 split objects from the DeepMind GCS bucket; resumes partial files, validates size and upstream MD5, and records immutable object generations in a split manifest. An unlimited training download requires the explicit `--all` flag.
+- `litproc process-split`: verifies each source against the acquisition manifest and uses Rayon to write processed JSON records and a split-level processing manifest.
+- `python/src/literature_eval`: validated question/evidence contracts, source-span verification, and separate evidence-distance measures.
+- `services/api`: loopback-only health and local artifact status endpoints. Official split counts are kept separate from local artifact counts.
+- `apps/web`: responsive research overview with official corpus provenance, method definitions, and explicit empty/research status.
+- `Makefile`, Rust/Cargo, Python/uv, and frontend/pnpm lockfiles; CI runs the currently implemented checks without fetching PG-19 or model weights.
+- `data/manifests/pg19-splits.json`: upstream split counts and provenance note. It is not a per-book download manifest and does not claim checksums for unavailable files.
+
+The current tokenizer is intentionally named `unicode-whitespace-v1`; it is a reproducible whitespace token counter, not a linguistic tokenizer and not a substitute for model-specific tokenizers. Sentence boundaries are a deterministic punctuation heuristic. Chapter detection, normalization maps, Parquet output, model execution, benchmark review, retrieval, and the full analytical API are still unimplemented. The downloader supports complete official splits, but a complete training split has not been acquired for this project.
+
+## Interface & Screenshots
+
+Running the Go status API (`make api`) alongside the Next.js observatory (`make dev`) surfaces live local corpus counts alongside official PG-19 partition sizes and implementation milestones without fabricating benchmark results.
+
+| View                   | Preview                                                                          | What it shows                                                                                                                                                                                           |
+| :--------------------- | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Corpus status**      | ![Corpus partitions and live local status](./docs/screenshots/corpus-status.png) | Official PG-19 partition counts (`28,602` train, `50` validation, `100` frozen test) alongside live local API status (`100 PG-19 books are processed locally`, `0` approved questions, `0` model runs). |
+| **Measurement method** | ![Measurement dimensions](./docs/screenshots/methodology.png)                    | Core evaluation dimensions separated into evidence span, query position, token distance, reasoning hops, and context coverage.                                                                          |
+| **Build status**       | ![Verified implementation stages](./docs/screenshots/build-status.png)           | Auditable implementation progress across the Rust processing core, PG-19 ingest, benchmark review, and evaluation stages.                                                                               |
+
+## Local setup and processing
+
+Requires Make, a current stable Rust toolchain and Cargo, Go 1.27.1 or later, Python 3.12 with uv, and Node.js 22 with pnpm 10. Dependencies are resolved from the checked-in Cargo, uv, and pnpm lockfiles.
 
 ```bash
-# Add your run command here
+make setup
+make test
+make dev
+make api # in a second terminal; optional for the current web view
+
+# Get and process the frozen official test partition only (100 books, ~41 MB).
+make data-download SPLIT=test
+make data-process SPLIT=test
+make data-verify SPLIT=test
+
+cargo run --release -p literature_core -- process \
+  --book-id local-example \
+  --input /path/to/book.txt \
+  --output ./data/processed/local-example.json
 ```
 
-## Contributing
+Each downloaded manifest stores its parsed title, publication year, and Gutenberg URL for every book. `make data-verify SPLIT=test` checks the local metadata catalog hash, book identities, object names, source lengths, and MD5 checksums without network access. Training downloads default to a bounded 100-book subset; set `LIMIT=N` to choose another size. Full training acquisition requires invoking the binary with `--all` explicitly. Use your own legally acquired text for local processing. The `--book-id` is a local identifier, and output records include the input checksum. Output writes use a temporary file and atomic rename. Invalid UTF-8 fails with an error instead of silently replacing bytes. `make process-fixture` runs against a tiny invented software fixture; it is clearly not PG-19 or a benchmark item. The `litproc process` command above processes one text file without modifying its source.
 
-We'd love to accept your patches and contributions to this project. There are just a few guidelines you need to follow.
+The API binds only to loopback, defaults to `127.0.0.1:8080`, and exposes `/healthz` and `/api/v1/status`. It does not start automatically with the frontend. Set `LITERATURE_DATA_DIR` in the process environment to point at a local data root. The repository includes `.env.example` as a reference; the application does not load `.env` files automatically. The frontend reads corpus status through its same-origin route and reports when the local API is offline.
 
-### [Code of Conduct](./CODE_OF_CONDUCT.md)
+## Python benchmark contracts
 
-This project follows the [Contributor Covenant](https://www.contributor-covenant.org/) as its Code of Conduct, and we expect all project participants to adhere to it. Kindly read the [full guide](./CODE_OF_CONDUCT.md) to understand what actions will not be tolerated.
+Install the locked environment with `uv sync --project python --locked`. Validate a single question JSON object with `uv run --project python lit-eval validate-question question.json`. `Question` records require an official split and evidence for answerable items; approved items require a release ID. Evidence verification is available as a Python function. The distance utility uses this project's current whitespace token offsets, not any model tokenizer.
 
-### [Contributing Guide](./CONTRIBUTING.md)
+## Context distance and evaluation design
 
-Read our [contributing guide](./CONTRIBUTING.md) to learn about our development process, how to propose bug fixes and improvements, and how to build and test your changes to the project.
+The intended protocol reports evidence-span distance, evidence-to-query or evidence-to-answer distance, token and byte distances, normalized document position, number of reasoning hops, and context-window coverage as separate measures. A single averaged “distance” obscures different retrieval and reasoning requirements. Scores and confidence intervals will only be published for complete, identified experiment records with dataset revision, question release, model identifier, scoring version, and execution configuration.
 
-### Issues
+## Method references
 
-Feel free to submit issues and enhancement requests. Use the template provided when creating an issue to ensure your request is clear and actionable.
+- [Lost in the Middle](https://arxiv.org/abs/2307.03172): position-sensitive retrieval under long contexts.
+- [LongBench](https://arxiv.org/abs/2308.14508) and [LongBench v2](https://arxiv.org/abs/2412.15204): broad long-context task evaluation.
+- [Needle in a Haystack](https://github.com/gkamradt/LLMTest_NeedleInAHaystack): isolated evidence retrieval stress tests.
 
-See the open issues for a complete list of proposed features (and known issues).
+These are methodological references, not sources of results for this project.
+
+## Limitations
+
+Selective official split acquisition and source-verified JSON processing are implemented. Metadata normalization, the complete literary hierarchy, Parquet output, reviewed annotations, model adapters, retrieval indexes, scoring/statistical pipelines, the full Go API, analytical pages, experiment execution, and exports remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
+
+## Security and deployment
+
+This is a local research prototype. The Go API accepts loopback binds only, while the unauthenticated Next.js `/api/status` route proxies local artifact counts. Do not expose the web application or API to an untrusted network without adding authentication and reviewing deployment-specific data access. No model provider credentials are required by the current implementation.
+
+## Contributing & Citation
+
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for development checks and pull-request guidance, and [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) for community standards.
+
+If you use the software, cite it using [CITATION.cff](./CITATION.cff).
 
 ## License & Custom Work
 
@@ -57,7 +122,7 @@ See the open issues for a complete list of proposed features (and known issues).
 [![Upwork](https://img.shields.io/badge/Upwork-Hire%20Me-14A800?style=flat&logo=upwork&logoColor=white)](https://www.upwork.com/freelancers/~01bbcf6edb91a8df5f)
 [![Contra](https://img.shields.io/badge/Contra-Hire%20Me-000000?style=flat)](https://contra.com/ranajahanzaib/)
 
-**License:** MIT, see [LICENSE](LICENSE). Free for personal, academic, and commercial use.
+**License:** MIT, see [LICENSE](LICENSE). Free for personal, academic, and commercial use. Dataset text is not included and is subject to separate conditions.
 
 **Author:** Rana Jahanzaib
 
