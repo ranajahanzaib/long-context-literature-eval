@@ -1,0 +1,10 @@
+{
+  "dataset": "PG-19",
+  "revision": "google-deepmind/pg19@master",
+  "source": "https://github.com/google-deepmind/pg19",
+  "metadata": "https://raw.githubusercontent.com/google-deepmind/pg19/master/metadata.csv",
+  "license": "Apache-2.0 for the dataset release; individual Project Gutenberg texts may have separate rights and jurisdictional status",
+  "split_counts": { "train": 28602, "validation": 50, "test": 100 },
+  "verified_at": "2026-12-01",
+  "note": "Counts follow the PG-19 repository and TensorFlow Datasets catalog. This manifest does not contain book-level checksums; those must be computed from acquired source files."
+}
