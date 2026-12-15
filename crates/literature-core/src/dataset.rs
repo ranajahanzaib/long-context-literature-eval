@@ -164,6 +164,8 @@ pub struct ProcessedEntry {
     pub source_bytes: u64,
     pub source_sha256: String,
     pub processed_file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parquet_file: Option<String>,
     pub segment_count: usize,
 }
 
@@ -615,6 +617,14 @@ pub fn verify_split_offline(data_dir: &Path, split: Split) -> Result<DownloadMan
 }
 
 pub fn process_split(data_dir: &Path, split: Split) -> Result<ProcessingManifest, String> {
+    process_split_with_parquet(data_dir, split, false)
+}
+
+pub fn process_split_with_parquet(
+    data_dir: &Path,
+    split: Split,
+    parquet: bool,
+) -> Result<ProcessingManifest, String> {
     use rayon::prelude::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -705,6 +715,14 @@ pub fn process_split(data_dir: &Path, split: Split) -> Result<ProcessingManifest
                 .map_err(|error| format!("{}: write output: {error}", entry.book_id))?;
             fs::rename(&temp_path, &destination)
                 .map_err(|error| format!("{}: finalize output: {error}", entry.book_id))?;
+            let parquet_file = if parquet {
+                let path = output_root.join(format!("{}.parquet", entry.book_id));
+                crate::parquet_export::export_parquet(&book, &path)
+                    .map_err(|error| format!("{}: {error}", entry.book_id))?;
+                Some(path.to_string_lossy().into_owned())
+            } else {
+                None
+            };
             let count = completed.fetch_add(1, Ordering::Relaxed) + 1;
             eprintln!("processed {count}/{} books", manifest.books.len());
             Ok(ProcessedEntry {
@@ -714,6 +732,7 @@ pub fn process_split(data_dir: &Path, split: Split) -> Result<ProcessingManifest
                 source_md5_base64: entry.md5_base64.clone(),
                 source_sha256: book.source_sha256,
                 processed_file: destination.to_string_lossy().into_owned(),
+                parquet_file,
                 segment_count: book.segments.len(),
             })
         })
@@ -782,6 +801,57 @@ mod tests {
         let error = download_split(Split::Train, &temp, None, false).unwrap_err();
         assert!(error.contains("disabled by default"));
     }
+    #[test]
+    fn processing_writes_parquet_and_records_its_path() {
+        let temp = std::env::temp_dir().join(format!("pg19-parquet-{}", std::process::id()));
+        let raw = temp.join("raw");
+        fs::create_dir_all(raw.join("test")).unwrap();
+        let text = b"CHAPTER I\r\n\r\nA short sentence.";
+        fs::write(raw.join("test/123.txt"), text).unwrap();
+        let manifest = DownloadManifest {
+            dataset: "PG-19".into(),
+            split: Split::Test,
+            upstream_revision: "fixture".into(),
+            expected_split_books: 100,
+            selected_books: 1,
+            complete_split: false,
+            metadata_source: "fixture".into(),
+            metadata_sha256: "0".repeat(64),
+            books: vec![DownloadEntry {
+                book_id: "123".into(),
+                object_name: "test/123.txt".into(),
+                generation: "1".into(),
+                expected_bytes: text.len() as u64,
+                md5_base64: base64::engine::general_purpose::STANDARD.encode(Md5::digest(text)),
+                local_file: "unused".into(),
+                status: "verified".into(),
+                metadata: BookMetadata {
+                    title: "Fixture".into(),
+                    publication_year: None,
+                    gutenberg_url: "https://www.gutenberg.org/ebooks/123".into(),
+                },
+            }],
+            duplicate_content_groups: vec![],
+        };
+        fs::write(
+            raw.join("test-manifest.json"),
+            serde_json::to_vec(&manifest).unwrap(),
+        )
+        .unwrap();
+        let result = process_split_with_parquet(&temp, Split::Test, true).unwrap();
+        assert_eq!(result.books.len(), 1);
+        let path = Path::new(result.books[0].parquet_file.as_ref().unwrap());
+        let file = File::open(path).unwrap();
+        let reader = parquet::file::reader::SerializedFileReader::new(file).unwrap();
+        use parquet::file::reader::FileReader;
+        assert_eq!(
+            reader.metadata().file_metadata().num_rows(),
+            result.books[0].segment_count as i64
+        );
+        assert!(temp.join("processed/test-manifest.json").exists());
+        fs::remove_dir_all(temp).unwrap();
+    }
+
     #[test]
     fn processing_rejects_untrusted_manifest_paths() {
         let temp = std::env::temp_dir().join(format!("pg19-path-check-{}", std::process::id()));

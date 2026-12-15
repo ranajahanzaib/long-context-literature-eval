@@ -39,7 +39,7 @@ flowchart LR
 
 ## Current implementation
 
-- `crates/literature-core`: deterministic UTF-8 paragraph and sentence segmentation with stable IDs, SHA-256 checksums, original byte offsets, token offsets, relative positions, and a Rayon-backed paragraph pass.
+- `crates/literature-core`: deterministic literary segmentation with stable IDs, SHA-256 checksums, source and normalized offsets, token offsets, relative positions, and optional Parquet export.
 - `litproc`: local CLI that converts an input text file into a JSON record. It does not alter or overwrite the input.
 - `litproc download`: selectively downloads official PG-19 split objects from the DeepMind GCS bucket; resumes partial files, validates size and upstream MD5, and records immutable object generations in a split manifest. An unlimited training download requires the explicit `--all` flag.
 - `litproc process-split`: verifies each source against the acquisition manifest and uses Rayon to write processed JSON records and a split-level processing manifest.
@@ -49,7 +49,7 @@ flowchart LR
 - `Makefile`, Rust/Cargo, Python/uv, and frontend/pnpm lockfiles; CI runs the currently implemented checks without fetching PG-19 or model weights.
 - `data/manifests/pg19-splits.json`: upstream split counts and provenance note. It is not a per-book download manifest and does not claim checksums for unavailable files.
 
-The current tokenizer is intentionally named `unicode-whitespace-v1`; it is a reproducible whitespace token counter, not a linguistic tokenizer and not a substitute for model-specific tokenizers. Sentence boundaries are a deterministic punctuation heuristic. Chapter detection, normalization maps, Parquet output, model execution, benchmark review, retrieval, and the full analytical API are still unimplemented. The downloader supports complete official splits, but a complete training split has not been acquired for this project.
+The current tokenizer is intentionally named `unicode-whitespace-v1`; it is a reproducible whitespace token counter, not a linguistic tokenizer and not a substitute for model-specific tokenizers. Sentence boundaries are a deterministic punctuation heuristic. Numbered heading detection is heuristic. Model execution, benchmark review, retrieval, and the full analytical API remain unimplemented. The downloader supports complete official splits, but a complete training split has not been acquired for this project.
 
 ## Interface & Screenshots
 
@@ -79,10 +79,21 @@ make data-verify SPLIT=test
 cargo run --release -p literature_core -- process \
   --book-id local-example \
   --input /path/to/book.txt \
-  --output ./data/processed/local-example.json
+  --output ./data/processed/local-example.json \
+  --parquet ./data/processed/local-example.parquet
 ```
 
 Each downloaded manifest stores its parsed title, publication year, and Gutenberg URL for every book. `make data-verify SPLIT=test` checks the local metadata catalog hash, book identities, object names, source lengths, and MD5 checksums without network access. Training downloads default to a bounded 100-book subset; set `LIMIT=N` to choose another size. Full training acquisition requires invoking the binary with `--all` explicitly. Use your own legally acquired text for local processing. The `--book-id` is a local identifier, and output records include the input checksum. Output writes use a temporary file and atomic rename. Invalid UTF-8 fails with an error instead of silently replacing bytes. `make process-fixture` runs against a tiny invented software fixture; it is clearly not PG-19 or a benchmark item. The `litproc process` command above processes one text file without modifying its source.
+
+### Literary hierarchy and offsets
+
+The processor emits a book root, detected parts, chapters and sections, then paragraphs, sentences and whitespace tokens. Standalone numbered headings after a blank line are recognized, including Roman numerals and numbers written from one to ten. Book headings are treated as parts. Missing levels are skipped. Heading detection and punctuation-based sentence boundaries are deterministic heuristics and can require review for unusual layouts.
+
+An initial UTF-8 BOM is removed from the normalized view and CRLF or CR line endings become LF. The original source remains unchanged. Segment text and checksums refer to the original source. Byte and Unicode scalar offsets are half-open, and normalized text offsets are UTF-8 byte offsets. The JSON normalization map records unchanged runs and edits, with source and normalized byte and scalar ranges. Boundaries inside a collapsed CRLF map to the start of the edit. A normalized boundary at the start of a BOM-prefixed file maps to the source boundary after the BOM.
+
+When Gutenberg start or end markers are present, the corresponding header or footer is recorded with source offsets and excluded from the literary hierarchy. Sources that already lack these markers have no boilerplate records.
+
+Use `process-split --split test --parquet` to write one Parquet segment table per book alongside JSON and record its path in the processing manifest. Existing JSON from the current processing version can also be exported with `export-parquet --input book.json --output book.parquet`. Each row contains the segment identity, parent, kind, ordinal, source and normalized offsets, token range, position, checksum, method, version and source text. The JSON record retains normalization and boilerplate metadata.
 
 The API binds only to loopback, defaults to `127.0.0.1:8080`, and exposes `/healthz` and `/api/v1/status`. It does not start automatically with the frontend. Set `LITERATURE_DATA_DIR` in the process environment to point at a local data root. The repository includes `.env.example` as a reference; the application does not load `.env` files automatically. The frontend reads corpus status through its same-origin route and reports when the local API is offline.
 
@@ -104,7 +115,7 @@ These are methodological references, not sources of results for this project.
 
 ## Limitations
 
-Selective official split acquisition and source-verified JSON processing are implemented. Metadata normalization, the complete literary hierarchy, Parquet output, reviewed annotations, model adapters, retrieval indexes, scoring/statistical pipelines, the full Go API, analytical pages, experiment execution, and exports remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
+Selective official split acquisition, source-verified processing, literary hierarchy extraction, and segment Parquet export are implemented. Reviewed annotations, model adapters, retrieval indexes, scoring/statistical pipelines, the full Go API, analytical pages, experiment execution, and research result exports remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
 
 ## Security and deployment
 
