@@ -8,6 +8,7 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from .benchmark_cli import add_benchmark_commands, run_benchmark
 from .contamination import audit_contamination
 from .contracts import EvidenceSpan, Question
 from .corpus_cli import add_commands, run_command
@@ -49,6 +50,7 @@ def main() -> None:
     )
     audit.add_argument("input", help="evaluation bundle JSON")
     add_commands(subparsers)
+    add_benchmark_commands(subparsers)
     args = parser.parse_args()
     if args.command == "validate-question":
         record = Question.model_validate(_read_json(args.input))
@@ -87,6 +89,11 @@ def main() -> None:
             else:
                 print(report_result)
         except (ValueError, OSError, TypeError) as error:
+            parser.error(str(error))
+    elif args.command.startswith("bench-"):
+        try:
+            run_benchmark(args)
+        except (ValueError, TypeError, OSError, sqlite3.Error, EOFError) as error:
             parser.error(str(error))
     elif args.command in ("extract", "review-hypothesis", "index-build", "search"):
         try:

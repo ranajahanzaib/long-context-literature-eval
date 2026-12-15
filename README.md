@@ -49,7 +49,7 @@ flowchart LR
 - `Makefile`, Rust/Cargo, Python/uv, and frontend/pnpm lockfiles; CI runs the currently implemented checks without fetching PG-19 or model weights.
 - `data/manifests/pg19-splits.json`: upstream split counts and provenance note. It is not a per-book download manifest and does not claim checksums for unavailable files.
 
-The current tokenizer is intentionally named `unicode-whitespace-v1`; it is a reproducible whitespace token counter, not a linguistic tokenizer and not a substitute for model-specific tokenizers. Sentence boundaries are a deterministic punctuation heuristic. Numbered heading detection is heuristic. Model execution, benchmark review, dense retrieval, and the full analytical API remain unimplemented. The downloader supports complete official splits, but a complete training split has not been acquired for this project.
+The current tokenizer is intentionally named `unicode-whitespace-v1`; it is a reproducible whitespace token counter, not a linguistic tokenizer and not a substitute for model-specific tokenizers. Sentence boundaries are a deterministic punctuation heuristic. Numbered heading detection is heuristic. Model execution, dense retrieval, and the full analytical API remain unimplemented. The downloader supports complete official splits, but a complete training split has not been acquired for this project.
 
 ## Interface & Screenshots
 
@@ -107,6 +107,10 @@ Install the locked environment with `uv sync --project python --locked`. Validat
 
 The Python pipeline proposes character, alias, event and relation hypotheses from verified source-linked sentences. Review decisions retain the reviewer, rationale and time. A SQLite full-text index searches paragraph passages with BM25 ranking. See [extraction and search commands](python/README.md#literary-extraction-and-search) for the workflow and limitations.
 
+## Benchmark governance
+
+The local benchmark store generates source-grounded provisional questions, supports human review and freezes approved releases with split-restricted access and checksums. See the [benchmark workflow](python/README.md#benchmark-construction-and-governance) for setup and the filesystem trust boundary.
+
 ## Statistical reports
 
 Run `uv run --project python lit-eval report python/examples/scoring-fixture.json` to inspect an invented fixture report. The report includes task scores, clustered bootstrap intervals, completion counts and contamination checks. See [Python reporting documentation](python/README.md) for scoring rules and input requirements.
@@ -125,7 +129,7 @@ These are methodological references, not sources of results for this project.
 
 ## Limitations
 
-Selective official split acquisition, source-verified processing, literary hierarchy extraction, and segment Parquet export are implemented. Reviewed benchmark annotations, model adapters, dense retrieval, the full Go API, analytical pages, experiment execution, and research result exports remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
+Selective official split acquisition, source-verified processing, literary hierarchy extraction, and segment Parquet export are implemented. Released benchmark annotations, model adapters, dense retrieval, the full Go API, analytical pages, experiment execution, and research result exports remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
 
 ## Security and deployment
 

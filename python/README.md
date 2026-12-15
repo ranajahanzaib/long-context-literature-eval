@@ -66,3 +66,25 @@ uv run --project python lit-eval review-hypothesis \
 ```
 
 The versioned rules identify capitalized names, explicit alias phrases and a small English verb vocabulary. Character and relation assignments are provisional and may be incorrect. Pronoun subjects can remain unresolved, and identical names are grouped within a book. Alias hypotheses do not automatically merge entities. Review decisions are appended to the output history, and the source is checked again before recording a decision.
+
+## Benchmark construction and governance
+
+The benchmark store supports provisional relationship questions generated from source-linked relation rules. The source must match the processed book and its registered PG-19 acquisition manifest. Questions with multiple possible objects are flagged for rejection. Duplicate and split checks run before a release is frozen.
+
+Initialize a private store, then register trusted acquisition manifests as a curator. Commands prompt for passwords. For noninteractive use, set `LIT_BENCHMARK_PASSWORD` and, when adding an account, `LIT_BENCHMARK_NEW_PASSWORD` in the process environment.
+
+```bash
+lit-eval bench-init --store private/bench.sqlite --user curator
+lit-eval bench-user --store private/bench.sqlite --user curator --name researcher --role developer
+lit-eval bench-register --store private/bench.sqlite --user curator --manifest data/raw/train-manifest.json
+lit-eval bench-generate --store private/bench.sqlite --user researcher \
+  --manifest data/raw/train-manifest.json --processed data/processed/train/123.json \
+  --source data/raw/train/123.txt
+lit-eval bench-review --store private/bench.sqlite --user researcher --split train
+lit-eval bench-freeze --store private/bench.sqlite --user curator --release release-1 --split train
+lit-eval bench-export --store private/bench.sqlite --user researcher --release release-1 --output release-1.json
+```
+
+Use the actual book ID and paths from the acquisition manifest. The review terminal shows the proposed answer, source passage and validation findings. Approve or reject with a rationale, skip, or quit. `bench-list` lists accessible candidates and decisions. Frozen releases contain approved questions, source provenance, review records and a checksum. Release IDs cannot be reused. The export is created with owner-only permissions.
+
+Developers can access train and validation records and releases only. Curators register the trusted split catalog, manage accounts and access the frozen test split. Keep the database and exports on a private filesystem. These are application-level controls for a local trusted host. Anyone with direct database access can bypass them, so do not grant untrusted users filesystem access to the store. Review the acquisition manifests before registering them. The catalog prevents later relabeling of registered books.
