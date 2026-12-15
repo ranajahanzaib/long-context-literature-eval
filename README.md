@@ -44,12 +44,12 @@ flowchart LR
 - `litproc download`: selectively downloads official PG-19 split objects from the DeepMind GCS bucket; resumes partial files, validates size and upstream MD5, and records immutable object generations in a split manifest. An unlimited training download requires the explicit `--all` flag.
 - `litproc process-split`: verifies each source against the acquisition manifest and uses Rayon to write processed JSON records and a split-level processing manifest.
 - `python/src/literature_eval`: validated question/evidence contracts, source-span verification, evidence-distance measures, task scoring, contamination checks, reproducible statistical reports, source-linked extraction, and lexical passage indexing.
-- `services/api`: loopback-only health and local artifact status endpoints. Official split counts are kept separate from local artifact counts.
+- `services/api`: loopback-only status and authenticated research endpoints for corpus, evidence, releases, experiments, reports and JSON exports.
 - `apps/web`: responsive research overview with official corpus provenance, method definitions, and explicit empty/research status.
 - `Makefile`, Rust/Cargo, Python/uv, and frontend/pnpm lockfiles; CI runs the currently implemented checks without fetching PG-19 or model weights.
 - `data/manifests/pg19-splits.json`: upstream split counts and provenance note. It is not a per-book download manifest and does not claim checksums for unavailable files.
 
-The current tokenizer is intentionally named `unicode-whitespace-v1`; it is a reproducible whitespace token counter, not a linguistic tokenizer and not a substitute for model-specific tokenizers. Sentence boundaries are a deterministic punctuation heuristic. Numbered heading detection is heuristic. Model execution supports pluggable adapters and lexical retrieval. Dense retrieval and the full analytical API remain unimplemented. The downloader supports complete official splits, but a complete training split has not been acquired for this project.
+The current tokenizer is intentionally named `unicode-whitespace-v1`; it is a reproducible whitespace token counter, not a linguistic tokenizer and not a substitute for model-specific tokenizers. Sentence boundaries are a deterministic punctuation heuristic. Numbered heading detection is heuristic. Model execution supports pluggable adapters and lexical retrieval. Dense retrieval remains unimplemented. The downloader supports complete official splits, but a complete training split has not been acquired for this project.
 
 ## Interface & Screenshots
 
@@ -95,7 +95,7 @@ When Gutenberg start or end markers are present, the corresponding header or foo
 
 Use `process-split --split test --parquet` to write one Parquet segment table per book alongside JSON and record its path in the processing manifest. Existing JSON from the current processing version can also be exported with `export-parquet --input book.json --output book.parquet`. Each row contains the segment identity, parent, kind, ordinal, source and normalized offsets, token range, position, checksum, method, version and source text. The JSON record retains normalization and boilerplate metadata.
 
-The API binds only to loopback, defaults to `127.0.0.1:8080`, and exposes `/healthz` and `/api/v1/status`. It does not start automatically with the frontend. Set `LITERATURE_DATA_DIR` in the process environment to point at a local data root. The repository includes `.env.example` as a reference; the application does not load `.env` files automatically. The frontend reads corpus status through its same-origin route and reports when the local API is offline.
+The API binds only to loopback and defaults to `127.0.0.1:8080`. Research routes require configured bearer credentials. See the [API guide](docs/api.md) for routes, access controls and artifact locations. It does not start automatically with the frontend. Set `LITERATURE_DATA_DIR` in the process environment to point at a local data root. The repository includes `.env.example` as a reference; the application does not load `.env` files automatically. The frontend reads corpus status through its same-origin route and reports when the local API is offline.
 
 For an isolated clean-cache run of setup, tests, lint, build and offline checksum verification, see [clean environment verification](docs/clean-environment-verification.md).
 
@@ -129,11 +129,11 @@ These are methodological references, not sources of results for this project.
 
 ## Limitations
 
-Selective official split acquisition, source-verified processing, literary hierarchy extraction, and segment Parquet export are implemented. Benchmark governance and resumable experiment execution are implemented. Released benchmark annotations, dense retrieval, the full Go API, analytical pages, and research result exports remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
+Selective official split acquisition, source-verified processing, literary hierarchy extraction, and segment Parquet export are implemented. Benchmark governance and resumable experiment execution are implemented. Released benchmark annotations, dense retrieval and analytical pages remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
 
 ## Security and deployment
 
-This is a local research prototype. The Go API accepts loopback binds only, while the unauthenticated Next.js `/api/status` route proxies local artifact counts. Do not expose the web application or API to an untrusted network without adding authentication and reviewing deployment-specific data access. No model provider credentials are required by the current implementation.
+This is a local research prototype. The Go API accepts loopback binds only, while the unauthenticated Next.js `/api/status` route proxies local artifact counts. Research routes require bearer credentials and restrict test records to administrators. Do not expose the web application or API to an untrusted network without reviewing deployment-specific data access.
 
 ## Contributing & Citation
 

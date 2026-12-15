@@ -1,6 +1,7 @@
 package main
 
 import (
+	_ "embed"
 	"encoding/json"
 	"log"
 	"net/http"
@@ -9,6 +10,9 @@ import (
 	"strings"
 	"time"
 )
+
+//go:embed openapi.json
+var openAPISchema []byte
 
 type splitCounts struct {
 	Train      int `json:"train"`
@@ -74,6 +78,15 @@ func countRawBooks(root string) int {
 
 func newHandler(dataDir string) http.Handler {
 	mux := http.NewServeMux()
+	research := researchAPI{root: dataDir, readToken: os.Getenv("LITERATURE_API_READ_TOKEN"), adminToken: os.Getenv("LITERATURE_API_ADMIN_TOKEN")}
+	mux.Handle("/api/v1/", research)
+	mux.HandleFunc("/api/v1/openapi.json", func(w http.ResponseWriter, r *http.Request) {
+		if !method(w, r, http.MethodGet) {
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write(openAPISchema)
+	})
 	mux.HandleFunc("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		if !method(w, r, http.MethodGet) {
 			return
@@ -94,11 +107,12 @@ func newHandler(dataDir string) http.Handler {
 		if books > 0 {
 			state = "processed_corpus_available"
 		}
+		questions, runs := research.artifactCounts()
 		writeJSON(w, statusResponse{
 			Dataset: "PG-19", Revision: "google-deepmind/pg19@master",
 			SplitCounts:    splitCounts{Train: 28602, Validation: 50, Test: 100},
 			SourceAcquired: sourceAcquired, ProcessedBooks: books,
-			ApprovedQuestions: 0, MeasuredRuns: 0, DataState: state,
+			ApprovedQuestions: questions, MeasuredRuns: runs, DataState: state,
 		})
 	})
 	return mux
