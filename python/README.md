@@ -33,3 +33,36 @@ Reports include per-item scores, completion counts, task and evidence-distance b
 The primary interval is a seeded percentile bootstrap of the item-weighted mean. The default resamples whole books, preserving passage and question dependence within each book. The optional `book_passage` mode also resamples passage clusters within each selected book. Supply consistent passage cluster IDs for questions based on the same passage. Bounds are null when fewer than two books are available. Small numbers of books make intervals unstable.
 
 The contamination audit checks repeated question IDs and normalized text, shared books or evidence hashes across splits, and near-duplicate questions using word-trigram Jaccard similarity. Findings block report generation. Development runs cannot include test records. Final runs require train and validation comparison records, and measured runs require approved questions matching the declared release. These checks cover the supplied records only and cannot establish external training exposure. Keep the original bundle and complete comparison sets with the report to reproduce it.
+
+## Literary extraction and search
+
+The processor reads the Rust `litproc process` JSON and the original UTF-8 source. It checks the book checksum, segment ranges and segment text hashes before extracting or indexing. Run these commands from the repository root after processing a book.
+
+```bash
+uv run --project python lit-eval extract \
+  --processed data/processed/illustrative-fixture.json \
+  --source data/fixtures/copperfield-excerpt.txt \
+  --output data/processed/hypotheses.json
+
+uv run --project python lit-eval index-build \
+  --book data/processed/illustrative-fixture.json data/fixtures/copperfield-excerpt.txt \
+  --output data/indexes/passages.sqlite
+
+uv run --project python lit-eval search \
+  --index data/indexes/passages.sqlite --query "brass key" --limit 10
+```
+
+Create the example processed record with `make process-fixture`. Repeat `--book PROCESSED SOURCE` to index multiple books. Search treats words as alternatives, ranks with BM25 and returns source byte ranges, hashes and segment IDs. Use `--book-id` to filter and `--offset` to page through results. The SQLite build must include FTS5 support.
+
+To record a review, select a hypothesis ID from the extraction output and provide a decision and rationale.
+
+```bash
+uv run --project python lit-eval review-hypothesis \
+  --input data/processed/hypotheses.json \
+  --source data/fixtures/copperfield-excerpt.txt \
+  --output data/processed/reviewed-hypotheses.json \
+  --id HYPOTHESIS_ID --decision approved --reviewer REVIEWER \
+  --rationale "Checked the source passage"
+```
+
+The versioned rules identify capitalized names, explicit alias phrases and a small English verb vocabulary. Character and relation assignments are provisional and may be incorrect. Pronoun subjects can remain unresolved, and identical names are grouped within a book. Alias hypotheses do not automatically merge entities. Review decisions are appended to the output history, and the source is checked again before recording a decision.
