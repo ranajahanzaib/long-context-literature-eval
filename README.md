@@ -49,7 +49,7 @@ flowchart LR
 - `Makefile`, Rust/Cargo, Python/uv, and frontend/pnpm lockfiles; CI runs the currently implemented checks without fetching PG-19 or model weights.
 - `data/manifests/pg19-splits.json`: upstream split counts and provenance note. It is not a per-book download manifest and does not claim checksums for unavailable files.
 
-The current tokenizer is intentionally named `unicode-whitespace-v1`; it is a reproducible whitespace token counter, not a linguistic tokenizer and not a substitute for model-specific tokenizers. Sentence boundaries are a deterministic punctuation heuristic. Numbered heading detection is heuristic. Model execution, dense retrieval, and the full analytical API remain unimplemented. The downloader supports complete official splits, but a complete training split has not been acquired for this project.
+The current tokenizer is intentionally named `unicode-whitespace-v1`; it is a reproducible whitespace token counter, not a linguistic tokenizer and not a substitute for model-specific tokenizers. Sentence boundaries are a deterministic punctuation heuristic. Numbered heading detection is heuristic. Model execution supports pluggable adapters and lexical retrieval. Dense retrieval and the full analytical API remain unimplemented. The downloader supports complete official splits, but a complete training split has not been acquired for this project.
 
 ## Interface & Screenshots
 
@@ -129,7 +129,7 @@ These are methodological references, not sources of results for this project.
 
 ## Limitations
 
-Selective official split acquisition, source-verified processing, literary hierarchy extraction, and segment Parquet export are implemented. Released benchmark annotations, model adapters, dense retrieval, the full Go API, analytical pages, experiment execution, and research result exports remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
+Selective official split acquisition, source-verified processing, literary hierarchy extraction, and segment Parquet export are implemented. Benchmark governance and resumable experiment execution are implemented. Released benchmark annotations, dense retrieval, the full Go API, analytical pages, and research result exports remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
 
 ## Security and deployment
 

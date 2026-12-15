@@ -13,6 +13,7 @@ from .contamination import audit_contamination
 from .contracts import EvidenceSpan, Question
 from .corpus_cli import add_commands, run_command
 from .distance import measure_distances
+from .execution_cli import add_execution_command, prepare_run, run_execution
 from .reporting import EvaluationBundle, build_report
 
 
@@ -51,6 +52,7 @@ def main() -> None:
     audit.add_argument("input", help="evaluation bundle JSON")
     add_commands(subparsers)
     add_benchmark_commands(subparsers)
+    add_execution_command(subparsers)
     args = parser.parse_args()
     if args.command == "validate-question":
         record = Question.model_validate(_read_json(args.input))
@@ -89,6 +91,14 @@ def main() -> None:
             else:
                 print(report_result)
         except (ValueError, OSError, TypeError) as error:
+            parser.error(str(error))
+    elif args.command in ("execute", "prepare-run"):
+        try:
+            if args.command == "prepare-run":
+                prepare_run(args)
+            else:
+                run_execution(args)
+        except (ValueError, TypeError, KeyError, OSError, sqlite3.Error) as error:
             parser.error(str(error))
     elif args.command.startswith("bench-"):
         try:

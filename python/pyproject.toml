@@ -5,7 +5,7 @@ description = "Evidence-grounded long-context literature evaluation contracts an
 license = "MIT"
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["pydantic>=2.14.4"]
+dependencies = ["pydantic>=2.14.4", "sentencepiece>=0.2.1,<0.3"]
 
 [project.scripts]
 lit-eval = "literature_eval.cli:main"
