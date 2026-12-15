@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 
 type CorpusStatus = {
   source_acquired: boolean;
@@ -90,6 +91,7 @@ export default function Home() {
             <b>/</b>Research overview
           </div>
           <div className="topbar-right">
+            <Link className="workspace-entry" href="/research">Research workspace ↗</Link>
             <span className="dataset-chip">
               <i />
               {corpusStatus
@@ -124,9 +126,9 @@ export default function Home() {
               information distributed across long literary works.
             </p>
             <div className="hero-actions">
-              <button className="primary-button" onClick={() => jump("Corpus")}>
+              <Link className="primary-button" href="/research/corpus">
                 Explore the corpus <span>↗</span>
-              </button>
+              </Link>
               <button className="text-button" onClick={() => jump("Method")}>
                 Read the methodology <span>↓</span>
               </button>

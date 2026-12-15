@@ -45,7 +45,7 @@ flowchart LR
 - `litproc process-split`: verifies each source against the acquisition manifest and uses Rayon to write processed JSON records and a split-level processing manifest.
 - `python/src/literature_eval`: validated question/evidence contracts, source-span verification, evidence-distance measures, task scoring, contamination checks, reproducible statistical reports, source-linked extraction, and lexical passage indexing.
 - `services/api`: loopback-only status and authenticated research endpoints for corpus, evidence, releases, experiments, reports and JSON exports.
-- `apps/web`: responsive research overview with official corpus provenance, method definitions, and explicit empty/research status.
+- `apps/web`: responsive research overview and authenticated workspace for corpus, evidence, benchmarks, experiments, analysis and exports.
 - `Makefile`, Rust/Cargo, Python/uv, and frontend/pnpm lockfiles; CI runs the currently implemented checks without fetching PG-19 or model weights.
 - `data/manifests/pg19-splits.json`: upstream split counts and provenance note. It is not a per-book download manifest and does not claim checksums for unavailable files.
 
@@ -53,7 +53,7 @@ The current tokenizer is intentionally named `unicode-whitespace-v1`; it is a re
 
 ## Interface & Screenshots
 
-Running the Go status API (`make api`) alongside the Next.js observatory (`make dev`) surfaces live local corpus counts alongside official PG-19 partition sizes and implementation milestones without fabricating benchmark results.
+Running the Go API (`make api`) alongside the Next.js observatory (`make dev`) surfaces local corpus status and the research workspace. Configure API credentials and sign in at `/research` to browse available records. See the [web guide](apps/web/README.md) for setup and workflows.
 
 | View                   | Preview                                                                          | What it shows                                                                                                                                                                                           |
 | :--------------------- | :------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -129,11 +129,11 @@ These are methodological references, not sources of results for this project.
 
 ## Limitations
 
-Selective official split acquisition, source-verified processing, literary hierarchy extraction, and segment Parquet export are implemented. Benchmark governance and resumable experiment execution are implemented. Released benchmark annotations, dense retrieval and analytical pages remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
+Selective official split acquisition, source-verified processing, literary hierarchy extraction, and segment Parquet export are implemented. Benchmark governance and resumable experiment execution are implemented. Released benchmark annotations and dense retrieval remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
 
 ## Security and deployment
 
-This is a local research prototype. The Go API accepts loopback binds only, while the unauthenticated Next.js `/api/status` route proxies local artifact counts. Research routes require bearer credentials and restrict test records to administrators. Do not expose the web application or API to an untrusted network without reviewing deployment-specific data access.
+This is a local research prototype. The Go API accepts loopback binds only, while the unauthenticated Next.js `/api/status` route proxies local artifact counts. Research routes require a signed-in session. Research routes require bearer credentials and restrict test records to administrators. Do not expose the web application or API to an untrusted network without reviewing deployment-specific data access.
 
 ## Contributing & Citation
 

@@ -273,6 +273,16 @@ h2 em {
   font-size: 11px;
   cursor: pointer;
 }
+a.primary-button {
+  text-decoration: none;
+  display: inline-block;
+}
+.workspace-entry {
+  color: var(--green-soft);
+  text-decoration: none;
+  font-size: 12px;
+  letter-spacing: 0;
+}
 .primary-button span {
   margin-left: 18px;
   color: var(--green);
