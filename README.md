@@ -97,6 +97,8 @@ Use `process-split --split test --parquet` to write one Parquet segment table pe
 
 The API binds only to loopback, defaults to `127.0.0.1:8080`, and exposes `/healthz` and `/api/v1/status`. It does not start automatically with the frontend. Set `LITERATURE_DATA_DIR` in the process environment to point at a local data root. The repository includes `.env.example` as a reference; the application does not load `.env` files automatically. The frontend reads corpus status through its same-origin route and reports when the local API is offline.
 
+For an isolated clean-cache run of setup, tests, lint, build and offline checksum verification, see [clean environment verification](docs/clean-environment-verification.md).
+
 ## Python benchmark contracts
 
 Install the locked environment with `uv sync --project python --locked`. Validate a single question JSON object with `uv run --project python lit-eval validate-question question.json`. `Question` records require an official split and evidence for answerable items; approved items require a release ID. Evidence verification is available as a Python function. The distance utility uses this project's current whitespace token offsets, not any model tokenizer.
