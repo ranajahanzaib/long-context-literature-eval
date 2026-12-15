@@ -1,0 +1,74 @@
+{
+  "manifest": {
+    "run_id": "example-fixture",
+    "dataset_revision": "invented-fixture-v1",
+    "benchmark_release": "fixture-v1",
+    "run_kind": "fixture",
+    "phase": "development",
+    "split": "validation",
+    "model_id": "fixture",
+    "execution_config": {
+      "context": "fixture"
+    },
+    "bootstrap_iterations": 200
+  },
+  "items": [
+    {
+      "question": {
+        "question_id": "one",
+        "book_id": "fixture-1",
+        "split": "validation",
+        "task_category": "single_fact",
+        "question": "What did Mara carry?",
+        "reference_answer": "a brass key",
+        "accepted_answers": [],
+        "answerable": true,
+        "evidence": [
+          {
+            "segment_id": "segment-one",
+            "source_byte_start": 0,
+            "source_byte_end": 25,
+            "token_start": 0,
+            "token_end": 5,
+            "text_sha256": "cdc2fb33ca4705f09b064ac5475bd9db9e1dcea155a09aa33ac97c252e56efad",
+            "group_id": "group-one"
+          }
+        ],
+        "min_reasoning_hops": 0,
+        "construction_method": "invented-fixture",
+        "validation_status": "candidate"
+      },
+      "passage_cluster_id": "passage-one",
+      "prediction": {
+        "answer": "a brass key",
+        "abstained": false,
+        "evidence_group_ids": [
+          "group-one"
+        ]
+      }
+    },
+    {
+      "question": {
+        "question_id": "two",
+        "book_id": "fixture-2",
+        "split": "validation",
+        "task_category": "abstention",
+        "question": "Who opened the missing letter?",
+        "reference_answer": "unknown",
+        "accepted_answers": [],
+        "answerable": false,
+        "evidence": [],
+        "min_reasoning_hops": 0,
+        "construction_method": "invented-fixture",
+        "validation_status": "candidate"
+      },
+      "passage_cluster_id": "passage-two",
+      "prediction": {
+        "answer": "",
+        "abstained": true,
+        "evidence_group_ids": []
+      }
+    }
+  ],
+  "comparison_questions": []
+}
