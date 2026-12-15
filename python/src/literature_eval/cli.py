@@ -2,11 +2,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import tempfile
 from pathlib import Path
 from typing import Any
 
+from .contamination import audit_contamination
 from .contracts import EvidenceSpan, Question
 from .distance import measure_distances
+from .reporting import EvaluationBundle, build_report
 
 
 def _read_json(path: str) -> dict[str, Any]:
@@ -19,7 +23,7 @@ def _read_json(path: str) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(
         prog="lit-eval",
-        description="Validate benchmark records and inspect evidence distance.",
+        description="Validate benchmark records, inspect distances and report scores.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
     validate = subparsers.add_parser(
@@ -33,10 +37,54 @@ def main() -> None:
         "input",
         help="JSON with evidence, document_token_count, query_token_position, and optional answer_token_position/context_window",
     )
+    report = subparsers.add_parser(
+        "report", help="score a run and produce a reproducible report"
+    )
+    report.add_argument("input", help="evaluation bundle JSON")
+    report.add_argument("--output", help="write JSON to this path instead of stdout")
+    audit = subparsers.add_parser(
+        "audit-contamination", help="inspect split leakage findings"
+    )
+    audit.add_argument("input", help="evaluation bundle JSON")
     args = parser.parse_args()
     if args.command == "validate-question":
         record = Question.model_validate(_read_json(args.input))
         print(json.dumps(record.model_dump(mode="json"), ensure_ascii=False, indent=2))
+    elif args.command in ("report", "audit-contamination"):
+        try:
+            bundle = EvaluationBundle.model_validate(_read_json(args.input))
+            if args.command == "audit-contamination":
+                result = audit_contamination(
+                    [item.question for item in bundle.items]
+                    + bundle.comparison_questions,
+                    near_duplicate_threshold=bundle.manifest.near_duplicate_threshold,
+                )
+                print(result.model_dump_json(indent=2))
+                if not result.passed:
+                    raise SystemExit(1)
+                return
+            report_result = build_report(bundle).model_dump_json(indent=2)
+            if args.output:
+                path = Path(args.output)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with tempfile.NamedTemporaryFile(
+                    mode="w", encoding="utf-8", dir=path.parent, delete=False
+                ) as temporary:
+                    temp_path = Path(temporary.name)
+                    try:
+                        temporary.write(report_result + "\n")
+                        temporary.flush()
+                    except BaseException:
+                        temp_path.unlink(missing_ok=True)
+                        raise
+                try:
+                    os.replace(temp_path, path)
+                finally:
+                    temp_path.unlink(missing_ok=True)
+            else:
+                print(report_result)
+        except (ValueError, OSError, TypeError) as error:
+            parser.error(str(error))
     else:
         payload = _read_json(args.input)
         evidence = [

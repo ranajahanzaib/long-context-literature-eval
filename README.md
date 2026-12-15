@@ -43,7 +43,7 @@ flowchart LR
 - `litproc`: local CLI that converts an input text file into a JSON record. It does not alter or overwrite the input.
 - `litproc download`: selectively downloads official PG-19 split objects from the DeepMind GCS bucket; resumes partial files, validates size and upstream MD5, and records immutable object generations in a split manifest. An unlimited training download requires the explicit `--all` flag.
 - `litproc process-split`: verifies each source against the acquisition manifest and uses Rayon to write processed JSON records and a split-level processing manifest.
-- `python/src/literature_eval`: validated question/evidence contracts, source-span verification, and separate evidence-distance measures.
+- `python/src/literature_eval`: validated question/evidence contracts, source-span verification, evidence-distance measures, task scoring, contamination checks, and reproducible statistical reports.
 - `services/api`: loopback-only health and local artifact status endpoints. Official split counts are kept separate from local artifact counts.
 - `apps/web`: responsive research overview with official corpus provenance, method definitions, and explicit empty/research status.
 - `Makefile`, Rust/Cargo, Python/uv, and frontend/pnpm lockfiles; CI runs the currently implemented checks without fetching PG-19 or model weights.
@@ -101,6 +101,10 @@ The API binds only to loopback, defaults to `127.0.0.1:8080`, and exposes `/heal
 
 Install the locked environment with `uv sync --project python --locked`. Validate a single question JSON object with `uv run --project python lit-eval validate-question question.json`. `Question` records require an official split and evidence for answerable items; approved items require a release ID. Evidence verification is available as a Python function. The distance utility uses this project's current whitespace token offsets, not any model tokenizer.
 
+## Statistical reports
+
+Run `uv run --project python lit-eval report python/examples/scoring-fixture.json` to inspect an invented fixture report. The report includes task scores, clustered bootstrap intervals, completion counts and contamination checks. See [Python reporting documentation](python/README.md) for scoring rules and input requirements.
+
 ## Context distance and evaluation design
 
 The intended protocol reports evidence-span distance, evidence-to-query or evidence-to-answer distance, token and byte distances, normalized document position, number of reasoning hops, and context-window coverage as separate measures. A single averaged “distance” obscures different retrieval and reasoning requirements. Scores and confidence intervals will only be published for complete, identified experiment records with dataset revision, question release, model identifier, scoring version, and execution configuration.
@@ -115,7 +119,7 @@ These are methodological references, not sources of results for this project.
 
 ## Limitations
 
-Selective official split acquisition, source-verified processing, literary hierarchy extraction, and segment Parquet export are implemented. Reviewed annotations, model adapters, retrieval indexes, scoring/statistical pipelines, the full Go API, analytical pages, experiment execution, and research result exports remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
+Selective official split acquisition, source-verified processing, literary hierarchy extraction, and segment Parquet export are implemented. Reviewed annotations, model adapters, retrieval indexes, the full Go API, analytical pages, experiment execution, and research result exports remain unavailable. The interface must not be interpreted as measured research output. The old literary corpus contains historical language and biases; model performance on it does not by itself establish general long-context ability.
 
 ## Security and deployment
 
